@@ -1,0 +1,4 @@
+const C='elabbady-v6',F=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./stickers/afakkarak.webp','./stickers/bsita.webp','./stickers/hag.webp','./stickers/hanet.webp','./stickers/hetta.webp','./stickers/logo.webp','./stickers/q1.webp','./stickers/q2.webp','./stickers/q3.webp','./stickers/q4.webp','./stickers/q5.webp','./stickers/q6.webp','./stickers/shayfak.webp'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))))});
