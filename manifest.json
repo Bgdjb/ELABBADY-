@@ -1,27 +1,45 @@
 {
- "name": "ELABBADY | مساعد المستر الشخصي",
- "short_name": "ELABBADY",
- "description": "مساعدك الشخصي: مهام وتذكيرات وأهداف وملاحظات، وسجلات الطلاب الداخلية",
- "lang": "ar",
- "dir": "rtl",
- "start_url": "./index.html",
- "scope": "./",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#111d33",
- "theme_color": "#111d33",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
+  "name": "ELABBADY | مساعد المستر الشخصي",
+  "short_name": "ELABBADY",
+  "description": "مساعدك الشخصي: مهام وتذكيرات وأهداف وملاحظات، وسجلات الطلاب الداخلية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111d33",
+  "theme_color": "#111d33",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "./share-target/",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            "*/*"
+          ]
+        }
+      ]
+    }
   }
- ]
 }
