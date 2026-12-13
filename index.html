@@ -390,5 +390,5 @@ document.getElementById('lockBtn').addEventListener('click',()=>lockCfg()?lockNo
 render();setInterval(tick,15000);tick();
 try{if(!lockCfg()&&!localStorage.getItem('elabbady-lockasked')){localStorage.setItem('elabbady-lockasked','1');setTimeout(openPinSetup,900)}}catch(e){}
 </script>
-</body>
+<script>window.UNIVERSAL_SHARE_CONFIG={appName:"ELABBADY 2.0"};</script><script src="./share-system.js"></script></body>
 </html>
