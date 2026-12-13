@@ -1,0 +1,38 @@
+(()=>{'use strict';
+const app=(window.UNIVERSAL_SHARE_CONFIG&&window.UNIVERSAL_SHARE_CONFIG.appName)||document.title||'التطبيق';
+const segment=location.pathname.split('/').filter(Boolean)[0]||'root';
+const dbName='universal-share-inbox-'+segment;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const openDB=()=>new Promise((ok,no)=>{const q=indexedDB.open(dbName,1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('items'))q.result.createObjectStore('items',{keyPath:'id',autoIncrement:true})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const all=async()=>{const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction('items').objectStore('items').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})};
+const add=async v=>{const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction('items','readwrite').objectStore('items').add(v);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})};
+const del=async id=>{const d=await openDB();return new Promise((ok,no)=>{const q=d.transaction('items','readwrite').objectStore('items').delete(id);q.onsuccess=ok;q.onerror=()=>no(q.error)})};
+function init(){if(document.getElementById('universalShareFab'))return;
+const css=document.createElement('style');css.textContent=`
+#universalShareFab{position:fixed;z-index:9998;left:16px;bottom:18px;border:0;border-radius:999px;padding:13px 17px;background:#176b70;color:white;font:700 14px system-ui;box-shadow:0 8px 26px #0004}
+#universalSharePanel{position:fixed;z-index:9999;inset:0;background:#07131dcc;display:none;align-items:flex-end;justify-content:center;padding:12px}
+#universalSharePanel.open{display:flex}#universalSharePanel .us-card{width:min(620px,100%);max-height:88vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#17243a);border-radius:20px;padding:18px;box-shadow:0 18px 55px #0005}
+#universalSharePanel .us-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#universalSharePanel button,#universalSharePanel label{border:1px solid #89939d66;border-radius:11px;padding:10px 12px;background:transparent;color:inherit;font:600 13px system-ui;cursor:pointer}
+#universalSharePanel .us-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#universalSharePanel .us-item{border:1px solid #89939d66;border-radius:13px;padding:11px;margin:9px 0}
+#universalSharePanel .us-muted{opacity:.72;font-size:12px;line-height:1.7}#universalSharePanel input{display:none}
+#universalSharePanel .us-status{min-height:22px;color:#168b7b;font-size:13px}
+`;document.head.append(css);
+const fab=document.createElement('button');fab.id='universalShareFab';fab.type='button';fab.textContent='↗ مشاركة واستيراد';
+const panel=document.createElement('div');panel.id='universalSharePanel';panel.innerHTML=`<section class="us-card" role="dialog" aria-modal="true" aria-label="المشاركة والاستيراد"><div class="us-head"><div><b>المشاركة الشاملة — ${esc(app)}</b><div class="us-muted">شارك المحتوى أو استقبل الملفات من التطبيقات الأخرى</div></div><button id="usClose" type="button">×</button></div><div class="us-actions"><button id="usPage" type="button">مشاركة الصفحة</button><button id="usSelection" type="button">مشاركة النص المحدد</button><button id="usCopy" type="button">نسخ الرابط</button><label>استيراد ملفات<input id="usImport" type="file" multiple></label><label>مشاركة ملفات<input id="usFiles" type="file" multiple></label></div><p class="us-muted">لاستقبال مشاركة من تطبيق آخر، افتح قائمة المشاركة في Android واختر ${esc(app)} بعد تثبيت التطبيق وتحديثه. الملفات الواردة محفوظة محلياً على هذا الجهاز.</p><p class="us-status" id="usStatus" role="status"></p><h3>الوارد</h3><div id="usInbox"><p class="us-muted">جارٍ تحميل الوارد...</p></div></section>`;
+document.body.append(fab,panel);
+const status=t=>document.getElementById('usStatus').textContent=t;
+const open=()=>{panel.classList.add('open');render()};const close=()=>panel.classList.remove('open');
+fab.onclick=open;document.getElementById('usClose').onclick=close;panel.onclick=e=>{if(e.target===panel)close()};
+async function send(data){try{if(navigator.share){if(data.files?.length&&navigator.canShare?.({files:data.files}))await navigator.share(data);else await navigator.share({title:data.title,text:data.text,url:data.url});status('تم فتح خيارات المشاركة.')}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText([data.text,data.url].filter(Boolean).join('\n'));status('المشاركة غير متاحة؛ تم نسخ النص والرابط.')}else status('المشاركة غير مدعومة في هذا المتصفح.')}catch(e){if(e.name!=='AbortError')status('تعذرت المشاركة؛ جرّب نسخ الرابط أو تنزيل الملف.')}}
+document.getElementById('usPage').onclick=()=>send({title:document.title,text:document.querySelector('meta[name="description"]')?.content||document.title,url:location.href});
+document.getElementById('usSelection').onclick=()=>{const t=String(getSelection()||'').trim();if(!t){status('حدد النص أولاً.');return}send({title:document.title,text:t,url:location.href})};
+document.getElementById('usCopy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);status('تم نسخ الرابط.')}catch{status('تعذر النسخ التلقائي.')}};
+document.getElementById('usFiles').onchange=async e=>{const files=[...e.target.files];if(files.length)await send({title:'ملفات من '+app,text:'ملفات مرفقة',files});e.target.value=''};
+document.getElementById('usImport').onchange=async e=>{let n=0;for(const f of [...e.target.files]){await add({title:f.name,text:'ملف تم اختياره للاستيراد داخل '+app,files:[{name:f.name,type:f.type,size:f.size,blob:f}],createdAt:Date.now()});n++}e.target.value='';status('تم حفظ '+n+' ملف في الوارد.');render()};
+async function render(){const host=document.getElementById('usInbox');try{const items=(await all()).sort((a,b)=>b.createdAt-a.createdAt);host.innerHTML='';if(!items.length){host.innerHTML='<p class="us-muted">لا توجد مشاركات واردة حتى الآن.</p>';return}for(const item of items){const card=document.createElement('article');card.className='us-item';const heading=document.createElement('b');heading.textContent=item.title||'محتوى وارد';const meta=document.createElement('small');meta.className='us-muted';meta.textContent=new Date(item.createdAt||Date.now()).toLocaleString('ar-EG');card.append(heading,meta);if(item.text){const p=document.createElement('p');p.textContent=item.text;card.append(p)}if(item.url){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener';a.textContent='فتح الرابط';card.append(a)}for(const f of item.files||[]){const row=document.createElement('div');row.className='us-actions';const name=document.createElement('span');name.textContent=f.name||'ملف';const down=document.createElement('button');down.textContent='تنزيل الملف';down.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f.blob);a.download=f.name||'shared-file';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};row.append(name,down);card.append(row)}const remove=document.createElement('button');remove.textContent='حذف من الوارد';remove.onclick=async()=>{await del(item.id);render()};card.append(remove);host.append(card)}}catch(e){host.textContent='تعذر تحميل الوارد.';console.error(e)}}
+const params=new URLSearchParams(location.search);if(params.has('shared')){history.replaceState({},'',location.pathname+location.hash);setTimeout(open,350)}render();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
